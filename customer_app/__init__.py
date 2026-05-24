@@ -101,6 +101,10 @@ def create_app(test_config=None):
     # Import models (side effect: register with SQLAlchemy)
     from customer_app import models  # noqa: F401
 
+    # Create tables on startup (idempotent — safe to run every deploy)
+    with app.app_context():
+        db.create_all()
+
     # ------------------------------------------------------------------
     # Jinja2 globals
     # ------------------------------------------------------------------
