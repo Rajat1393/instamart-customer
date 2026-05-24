@@ -101,10 +101,6 @@ def create_app(test_config=None):
     # Import models (side effect: register with SQLAlchemy)
     from customer_app import models  # noqa: F401
 
-    # Create tables on startup (idempotent — safe to run every deploy)
-    with app.app_context():
-        db.create_all()
-
     # ------------------------------------------------------------------
     # Jinja2 globals
     # ------------------------------------------------------------------
@@ -119,25 +115,7 @@ def create_app(test_config=None):
     @app.before_request
     def inject_cart_count():
         from flask import session, g
-        from flask_login import current_user
-        from customer_app.models import Cart
-        if current_user.is_authenticated:
-            cart = Cart.query.filter_by(customer_id=current_user.id).first()
-            if cart:
-                count = sum(item.quantity for item in cart.items)
-            else:
-                count = 0
-            session["cart_count"] = count
-            g.cart_count = count
-        else:
-            token = session.get("guest_cart_token")
-            if token:
-                cart = Cart.query.filter_by(guest_token=token).first()
-                count = sum(item.quantity for item in cart.items) if cart else 0
-            else:
-                count = 0
-            session["cart_count"] = count
-            g.cart_count = count
+        g.cart_count = session.get("cart_count", 0)
 
     @app.context_processor
     def inject_globals():
