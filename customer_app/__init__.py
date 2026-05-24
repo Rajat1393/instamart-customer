@@ -149,6 +149,11 @@ def create_app(test_config=None):
     # ------------------------------------------------------------------
     # Routes
     # ------------------------------------------------------------------
+    @app.route("/health")
+    def health():
+        from flask import jsonify
+        return jsonify({"status": "ok"}), 200
+
     @app.route("/manifest.webmanifest")
     def webmanifest():
         response = make_response(
