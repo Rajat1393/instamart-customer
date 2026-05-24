@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — InstaGrocery{% endblock %}
+
+{% block content %}
+{% set img_url = (PRODUCT_IMAGE_BASE + product.image_path) if product.image_path else "https://placehold.co/400x400/e9f7ef/198754?text=" + product.name[:2] %}
+
+<div class="container-fluid px-0">
+  <!-- Product Image -->
+  <div class="product-detail-img-wrapper bg-light">
+    <img src="{{ img_url }}" alt="{{ product.name }}" class="product-detail-img" />
+  </div>
+
+  <div class="px-3 pt-3 pb-5">
+    <!-- Category Breadcrumb -->
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{{ url_for('catalog.home') }}" class="text-success text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item">
+          <a href="{{ url_for('catalog.category', slug=product.category.slug) }}" class="text-success text-decoration-none">
+            {{ product.category.name }}
+          </a>
+        </li>
+        <li class="breadcrumb-item active small">{{ product.name }}</li>
+      </ol>
+    </nav>
+
+    <!-- Product Name & SKU -->
+    <h1 class="h4 fw-bold mb-1">{{ product.name }}</h1>
+    <p class="text-muted small mb-2">SKU: {{ product.sku }}</p>
+
+    <!-- Price & Unit -->
+    <div class="d-flex align-items-baseline gap-2 mb-3">
+      <span class="fs-4 fw-bold text-dark">&#8377;{{ "%.2f"|format(product.price|float) }}</span>
+      <span class="text-muted">/ {{ product.unit }}</span>
+    </div>
+
+    <!-- Stock Indicator -->
+    {% if product.stock_qty > 20 %}
+    <span class="badge bg-success-subtle text-success mb-3">
+      <i class="bi bi-check-circle me-1"></i>In Stock
+    </span>
+    {% elif product.stock_qty > 0 %}
+    <span class="badge bg-warning-subtle text-warning mb-3">
+      <i class="bi bi-exclamation-circle me-1"></i>Only {{ product.stock_qty }} left
+    </span>
+    {% else %}
+    <span class="badge bg-danger-subtle text-danger mb-3">
+      <i class="bi bi-x-circle me-1"></i>Out of Stock
+    </span>
+    {% endif %}
+
+    <!-- Description -->
+    {% if product.description %}
+    <div class="mb-4">
+      <h2 class="h6 fw-bold mb-1">Description</h2>
+      <p class="text-muted">{{ product.description }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Quantity Stepper -->
+    {% if product.stock_qty > 0 %}
+    <div class="d-flex align-items-center gap-3 mb-4">
+      <span class="fw-semibold">Quantity:</span>
+      <div class="qty-stepper d-flex align-items-center border rounded">
+        <button class="btn btn-link qty-minus px-3 py-2 text-dark" type="button" aria-label="Decrease quantity">
+          <i class="bi bi-dash"></i>
+        </button>
+        <input type="number" class="form-control border-0 text-center qty-input"
+               value="1" min="1" max="{{ product.stock_qty }}"
+               id="product-qty" style="width: 56px;" aria-label="Quantity" />
+        <button class="btn btn-link qty-plus px-3 py-2 text-dark" type="button" aria-label="Increase quantity">
+          <i class="bi bi-plus"></i>
+        </button>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Sticky Add to Cart Button -->
+{% if product.stock_qty > 0 %}
+<div class="sticky-add-to-cart px-3 py-2 bg-white border-top">
+  <button class="btn btn-success btn-lg w-100 fw-semibold add-to-cart-btn"
+          data-product-id="{{ product.id }}"
+          id="sticky-add-btn">
+    <i class="bi bi-cart-plus me-2"></i>Add to Cart
+  </button>
+</div>
+{% else %}
+<div class="sticky-add-to-cart px-3 py-2 bg-white border-top">
+  <button class="btn btn-secondary btn-lg w-100 fw-semibold" disabled>
+    Out of Stock
+  </button>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const qtyInput = document.getElementById('product-qty');
+    const maxStock = {{ product.stock_qty }};
+
+    document.querySelector('.qty-minus').addEventListener('click', function() {
+      const current = parseInt(qtyInput.value) || 1;
+      if (current > 1) qtyInput.value = current - 1;
+    });
+
+    document.querySelector('.qty-plus').addEventListener('click', function() {
+      const current = parseInt(qtyInput.value) || 1;
+      if (current < maxStock) qtyInput.value = current + 1;
+    });
+
+    // Override add-to-cart to use current quantity
+    const addBtn = document.getElementById('sticky-add-btn');
+    if (addBtn) {
+      addBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const qty = parseInt(qtyInput ? qtyInput.value : 1) || 1;
+        const productId = this.dataset.productId;
+        addToCart(productId, qty, this);
+      });
+
+      // Remove generic listener class to avoid double-firing
+      addBtn.classList.remove('add-to-cart-btn');
+    }
+  });
+</script>
+{% endblock %}

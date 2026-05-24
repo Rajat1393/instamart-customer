@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}My Addresses — InstaGrocery{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 py-3" style="max-width: 600px; margin: 0 auto;">
+  <div class="d-flex align-items-center mb-4">
+    <a href="{{ url_for('profile.profile') }}" class="btn btn-link text-muted p-0 me-2" aria-label="Back">
+      <i class="bi bi-arrow-left fs-5"></i>
+    </a>
+    <h1 class="h5 fw-bold mb-0">My Addresses</h1>
+  </div>
+
+  <!-- Existing Addresses -->
+  {% if addresses %}
+  <div class="mb-4">
+    {% for addr in addresses %}
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-secondary-subtle text-secondary">{{ addr.label }}</span>
+            {% if addr.is_default %}
+            <span class="badge bg-success-subtle text-success">
+              <i class="bi bi-check-circle me-1"></i>Default
+            </span>
+            {% endif %}
+          </div>
+        </div>
+        <p class="mb-0 small">
+          {{ addr.line1 }}{% if addr.line2 %}, {{ addr.line2 }}{% endif %}<br />
+          {{ addr.city }}, {{ addr.state }} - {{ addr.postal_code }}<br />
+          {{ addr.country }}
+        </p>
+        <div class="d-flex gap-2 mt-3 flex-wrap">
+          {% if not addr.is_default %}
+          <form method="POST" action="{{ url_for('profile.set_default_address', id=addr.id) }}">
+            {{ form.hidden_tag() }}
+            <button type="submit" class="btn btn-sm btn-outline-success">
+              <i class="bi bi-pin me-1"></i>Set Default
+            </button>
+          </form>
+          {% endif %}
+
+          <!-- Edit Address Modal Trigger -->
+          <button class="btn btn-sm btn-outline-secondary" type="button"
+                  data-bs-toggle="modal" data-bs-target="#editModal{{ addr.id }}">
+            <i class="bi bi-pencil me-1"></i>Edit
+          </button>
+
+          <form method="POST" action="{{ url_for('profile.delete_address', id=addr.id) }}"
+                onsubmit="return confirm('Delete this address?')">
+            {{ form.hidden_tag() }}
+            <button type="submit" class="btn btn-sm btn-outline-danger">
+              <i class="bi bi-trash3 me-1"></i>Delete
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Address Modal -->
+    <div class="modal fade" id="editModal{{ addr.id }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header border-0">
+            <h5 class="modal-title fw-bold">Edit Address</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <form method="POST" action="{{ url_for('profile.edit_address', id=addr.id) }}" novalidate>
+            {{ form.hidden_tag() }}
+            <div class="modal-body">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Label</label>
+                <input type="text" name="label" class="form-control" value="{{ addr.label }}" required maxlength="50" />
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Address Line 1</label>
+                <input type="text" name="line1" class="form-control" value="{{ addr.line1 }}" required maxlength="200" />
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Address Line 2 (optional)</label>
+                <input type="text" name="line2" class="form-control" value="{{ addr.line2 or '' }}" maxlength="200" />
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label class="form-label fw-semibold">City</label>
+                  <input type="text" name="city" class="form-control" value="{{ addr.city }}" required maxlength="100" />
+                </div>
+                <div class="col-6">
+                  <label class="form-label fw-semibold">State</label>
+                  <input type="text" name="state" class="form-control" value="{{ addr.state }}" required maxlength="100" />
+                </div>
+              </div>
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Postal Code</label>
+                  <input type="text" name="postal_code" class="form-control" value="{{ addr.postal_code }}" required maxlength="20" />
+                </div>
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Country</label>
+                  <input type="text" name="country" class="form-control" value="{{ addr.country }}" required maxlength="60" />
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer border-0">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-success fw-semibold">Save Changes</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center text-muted py-4 mb-4">
+    <i class="bi bi-geo-alt fs-1 d-block mb-2"></i>
+    <p>No saved addresses yet.</p>
+  </div>
+  {% endif %}
+
+  <!-- Add New Address -->
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <h2 class="h6 fw-bold mb-3">
+        <i class="bi bi-plus-circle me-1 text-success"></i>Add New Address
+      </h2>
+      <form method="POST" action="{{ url_for('profile.addresses') }}" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.label.label(class="form-label fw-semibold") }}
+          {{ form.label(class="form-control" + (" is-invalid" if form.label.errors else "")) }}
+          {% for err in form.label.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ form.line1.label(class="form-label fw-semibold") }}
+          {{ form.line1(class="form-control" + (" is-invalid" if form.line1.errors else "")) }}
+          {% for err in form.line1.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ form.line2.label(class="form-label fw-semibold") }}
+          {{ form.line2(class="form-control" + (" is-invalid" if form.line2.errors else "")) }}
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            {{ form.city.label(class="form-label fw-semibold") }}
+            {{ form.city(class="form-control" + (" is-invalid" if form.city.errors else "")) }}
+            {% for err in form.city.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="col-6">
+            {{ form.state.label(class="form-label fw-semibold") }}
+            {{ form.state(class="form-control" + (" is-invalid" if form.state.errors else "")) }}
+            {% for err in form.state.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="row g-2 mb-4">
+          <div class="col-6">
+            {{ form.postal_code.label(class="form-label fw-semibold") }}
+            {{ form.postal_code(class="form-control" + (" is-invalid" if form.postal_code.errors else "")) }}
+            {% for err in form.postal_code.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="col-6">
+            {{ form.country.label(class="form-label fw-semibold") }}
+            {{ form.country(class="form-control" + (" is-invalid" if form.country.errors else "")) }}
+            {% for err in form.country.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-success w-100 fw-semibold">
+          <i class="bi bi-plus-lg me-1"></i>Add Address
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Instamart — Fresh Groceries Delivered in 10 Mins{% endblock %}
+
+{% block content %}
+<div class="px-3 py-3">
+
+  <!-- Search Bar -->
+  <form action="{{ url_for('catalog.search') }}" method="GET" class="mb-3">
+    <div class="home-search-bar d-flex align-items-center">
+      <span class="search-icon-prefix">
+        <i class="bi bi-search"></i>
+      </span>
+      <input type="search" name="q" class="form-control"
+             placeholder="Search vegetables, milk, groceries..."
+             aria-label="Search products" autocomplete="off" />
+    </div>
+  </form>
+
+  <!-- Hero Banner -->
+  <div class="hero-banner mb-4 section-gap">
+    <div class="hero-text" style="max-width: 60%;">
+      <h2>Fresh groceries.<br>Delivered in 10 mins</h2>
+      <p class="hero-sub">At your doorstep, always fresh</p>
+      <a href="{{ url_for('catalog.home') }}#categories" class="btn btn-shop-now">
+        Shop Now <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="hero-img-wrap">
+      <span class="hero-emoji">🥬🍅🥛</span>
+    </div>
+  </div>
+
+  <!-- Shop by Category -->
+  <section id="categories" class="section-gap">
+    <div class="section-header">
+      <h2>Shop by Category</h2>
+    </div>
+    <div class="row g-2">
+      {% set cat_meta = {
+        'vegetables': {'emoji': '🥦', 'bg': '#E8F5E9', 'label': 'Fruits &\nVegetables'},
+        'grocery':    {'emoji': '🛒', 'bg': '#FFF3E0', 'label': 'Grocery &\nSnacks'},
+        'dairy-products': {'emoji': '🥛', 'bg': '#E3F2FD', 'label': 'Dairy, Bread\n& Eggs'}
+      } %}
+      {% for cat in categories %}
+      {% set meta = cat_meta.get(cat.slug, {'emoji': '🏪', 'bg': '#F3E5F5', 'label': cat.name}) %}
+      <div class="col-4">
+        <a href="{{ url_for('catalog.category', slug=cat.slug) }}" class="category-tile">
+          <div class="tile-icon-wrap" style="background-color: {{ meta.bg }};">
+            <span style="font-size:1.7rem; line-height:1;">{{ meta.emoji }}</span>
+          </div>
+          <div class="tile-label">{{ meta.label | replace('\n', '<br>') | safe }}</div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Promo Banner -->
+  <div class="promo-banner section-gap">
+    <div class="promo-badge">
+      30%<span>OFF</span>
+    </div>
+    <div class="promo-text">
+      <h5>Flat 30% OFF on your first order</h5>
+      <p>Use code <strong>WELCOME30</strong> at checkout</p>
+    </div>
+  </div>
+
+  <!-- Bestsellers -->
+  {% if featured_products %}
+  <section class="section-gap">
+    <div class="section-header">
+      <h2>Bestsellers</h2>
+      <a href="{{ url_for('catalog.search') }}">See all</a>
+    </div>
+    <div class="scroll-row">
+      {% for product in featured_products %}
+      {% set img_url = (PRODUCT_IMAGE_BASE + product.image_path) if product.image_path else "https://placehold.co/130x110/e9f7ef/0C831F?text=" ~ product.name[:2] %}
+      <div class="product-card-mini">
+        <a href="{{ url_for('catalog.product_detail', id=product.id) }}" style="text-decoration:none;">
+          <img src="{{ img_url }}" class="product-card-mini-img" alt="{{ product.name }}" loading="lazy" />
+        </a>
+        <div class="product-card-mini-body">
+          <a href="{{ url_for('catalog.product_detail', id=product.id) }}" style="text-decoration:none;">
+            <div class="prod-name">{{ product.name }}</div>
+          </a>
+          <div class="prod-unit">{{ product.quantity }} {{ product.unit }}</div>
+          <div class="price-row">
+            <span class="prod-price">&#8377;{{ "%.0f"|format(product.price|float) }}</span>
+            {% if product.stock_qty > 0 %}
+            <button class="mini-add-btn add-to-cart-btn"
+                    data-product-id="{{ product.id }}"
+                    aria-label="Add {{ product.name }} to cart">
+              + Add
+            </button>
+            {% else %}
+            <span style="font-size:0.65rem;color:#999;">Sold out</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+{% endblock %}

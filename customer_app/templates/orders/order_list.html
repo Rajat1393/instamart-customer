@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}My Orders — InstaGrocery{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 py-3" style="max-width: 600px; margin: 0 auto;">
+  <div class="d-flex align-items-center mb-4">
+    <a href="{{ url_for('profile.profile') }}" class="btn btn-link text-muted p-0 me-2" aria-label="Back">
+      <i class="bi bi-arrow-left fs-5"></i>
+    </a>
+    <h1 class="h5 fw-bold mb-0">My Orders</h1>
+  </div>
+
+  {% if orders %}
+  <div class="order-list">
+    {% for order in orders %}
+    <a href="{{ url_for('orders.order_detail', order_number=order.order_number) }}" class="text-decoration-none">
+      <div class="card border-0 shadow-sm mb-3 order-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <p class="fw-bold mb-0 small">{{ order.order_number }}</p>
+              <p class="text-muted x-small mb-0">
+                {{ order.placed_at.strftime('%d %b %Y, %I:%M %p') if order.placed_at else '' }}
+              </p>
+            </div>
+            {% set status_map = {
+              'placed': ('bg-primary-subtle text-primary', 'bi-clock'),
+              'confirmed': ('bg-info-subtle text-info', 'bi-check-circle'),
+              'out_for_delivery': ('bg-warning-subtle text-warning', 'bi-truck'),
+              'delivered': ('bg-success-subtle text-success', 'bi-check-circle-fill'),
+              'cancelled': ('bg-danger-subtle text-danger', 'bi-x-circle')
+            } %}
+            {% set badge_cls, icon = status_map.get(order.status, ('bg-secondary-subtle text-secondary', 'bi-circle')) %}
+            <span class="badge {{ badge_cls }}">
+              <i class="bi {{ icon }} me-1"></i>
+              {{ order.status.replace('_', ' ').title() }}
+            </span>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted small">
+              {{ order.items.count() }} item{{ 's' if order.items.count() != 1 else '' }}
+            </span>
+            <span class="fw-bold text-dark">&#8377;{{ "%.2f"|format(order.total|float) }}</span>
+          </div>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="bi bi-bag-x fs-1 d-block mb-3"></i>
+    <h2 class="h5 fw-semibold">No orders yet</h2>
+    <p class="small">Your order history will appear here.</p>
+    <a href="{{ url_for('catalog.home') }}" class="btn btn-success mt-2">
+      <i class="bi bi-basket me-1"></i>Start Shopping
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}My Cart — InstaGrocery{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 py-3">
+  <div class="d-flex align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">My Cart</h1>
+    {% if items %}
+    <span class="badge bg-success ms-2">{{ items|length }} item{{ 's' if items|length != 1 else '' }}</span>
+    {% endif %}
+  </div>
+
+  {% if items %}
+  <div class="cart-items mb-3">
+    {% for item in items %}
+    {% set img_url = (PRODUCT_IMAGE_BASE + item.product.image_path) if item.product.image_path else "https://placehold.co/80x80/e9f7ef/198754?text=" + item.product.name[:2] %}
+    <div class="card border-0 shadow-sm mb-2 cart-item-card" id="cart-item-{{ item.product_id }}">
+      <div class="card-body p-2">
+        <div class="d-flex align-items-center gap-2">
+          <a href="{{ url_for('catalog.product_detail', id=item.product_id) }}">
+            <img src="{{ img_url }}" alt="{{ item.product.name }}"
+                 class="rounded" style="width:64px; height:64px; object-fit:cover;" />
+          </a>
+          <div class="flex-grow-1 min-w-0">
+            <a href="{{ url_for('catalog.product_detail', id=item.product_id) }}" class="text-decoration-none text-dark">
+              <p class="mb-0 fw-semibold small text-truncate">{{ item.product.name }}</p>
+            </a>
+            <p class="mb-1 text-muted x-small">{{ item.product.unit }}</p>
+            <span class="fw-bold small">&#8377;{{ "%.2f"|format(item.unit_price|float) }}</span>
+          </div>
+          <div class="d-flex flex-column align-items-end gap-2">
+            <span class="fw-bold text-success">
+              &#8377;{{ "%.2f"|format((item.unit_price|float) * item.quantity) }}
+            </span>
+            <div class="qty-stepper d-flex align-items-center border rounded">
+              <button class="btn btn-link qty-minus-cart px-2 py-1 text-dark"
+                      type="button"
+                      data-product-id="{{ item.product_id }}"
+                      data-current="{{ item.quantity }}"
+                      aria-label="Decrease">
+                <i class="bi bi-dash small"></i>
+              </button>
+              <span class="px-2 small fw-semibold cart-qty" id="qty-{{ item.product_id }}">{{ item.quantity }}</span>
+              <button class="btn btn-link qty-plus-cart px-2 py-1 text-dark"
+                      type="button"
+                      data-product-id="{{ item.product_id }}"
+                      data-current="{{ item.quantity }}"
+                      aria-label="Increase">
+                <i class="bi bi-plus small"></i>
+              </button>
+            </div>
+            <button class="btn btn-link text-danger p-0 remove-from-cart"
+                    data-product-id="{{ item.product_id }}"
+                    aria-label="Remove item">
+              <i class="bi bi-trash3 small"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Order Summary -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <h2 class="h6 fw-bold mb-3">Order Summary</h2>
+      <div class="d-flex justify-content-between mb-2">
+        <span class="text-muted">Subtotal</span>
+        <span id="cart-subtotal">&#8377;{{ "%.2f"|format(subtotal|float) }}</span>
+      </div>
+      <div class="d-flex justify-content-between mb-2">
+        <span class="text-muted">
+          Delivery Fee
+          {% if delivery_fee == 0 %}
+          <span class="badge bg-success-subtle text-success ms-1 small">FREE</span>
+          {% endif %}
+        </span>
+        <span>
+          {% if delivery_fee == 0 %}
+          <span class="text-success fw-semibold">FREE</span>
+          {% else %}
+          &#8377;{{ "%.2f"|format(delivery_fee) }}
+          {% endif %}
+        </span>
+      </div>
+      {% if delivery_fee > 0 %}
+      <p class="text-muted x-small mb-2">
+        Add &#8377;{{ "%.2f"|format(FREE_DELIVERY_OVER|float - subtotal|float) }} more for free delivery
+      </p>
+      {% endif %}
+      <hr class="my-2" />
+      <div class="d-flex justify-content-between fw-bold">
+        <span>Total</span>
+        <span id="cart-total">&#8377;{{ "%.2f"|format(total) }}</span>
+      </div>
+    </div>
+  </div>
+
+  {% if current_user.is_authenticated %}
+  <a href="{{ url_for('orders.checkout') }}" class="btn btn-success btn-lg w-100 fw-semibold">
+    <i class="bi bi-credit-card me-2"></i>Proceed to Checkout
+  </a>
+  {% else %}
+  <a href="{{ url_for('auth.login') }}?next={{ url_for('orders.checkout') }}" class="btn btn-success btn-lg w-100 fw-semibold">
+    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Checkout
+  </a>
+  {% endif %}
+
+  {% else %}
+  <!-- Empty Cart -->
+  <div class="text-center py-5 text-muted">
+    <i class="bi bi-cart-x fs-1 mb-3 d-block text-muted"></i>
+    <h2 class="h5 fw-semibold">Your cart is empty</h2>
+    <p class="small">Looks like you haven't added anything yet.</p>
+    <a href="{{ url_for('catalog.home') }}" class="btn btn-success mt-2">
+      <i class="bi bi-arrow-left me-1"></i>Browse Products
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Update quantity in cart
+  document.querySelectorAll('.qty-plus-cart').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const productId = this.dataset.productId;
+      const qtyEl = document.getElementById('qty-' + productId);
+      const current = parseInt(qtyEl.textContent);
+      updateCart(productId, current + 1);
+    });
+  });
+
+  document.querySelectorAll('.qty-minus-cart').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const productId = this.dataset.productId;
+      const qtyEl = document.getElementById('qty-' + productId);
+      const current = parseInt(qtyEl.textContent);
+      if (current <= 1) {
+        removeFromCart(productId);
+      } else {
+        updateCart(productId, current - 1);
+      }
+    });
+  });
+
+  document.querySelectorAll('.remove-from-cart').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const productId = this.dataset.productId;
+      removeFromCart(productId);
+    });
+  });
+
+  function removeFromCart(productId) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+    fetch('/cart/remove', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({ product_id: productId })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        const el = document.getElementById('cart-item-' + productId);
+        if (el) el.remove();
+        updateCartBadge(data.cart_count);
+        if (data.cart_count === 0) location.reload();
+      }
+    });
+  }
+
+  function updateCart(productId, quantity) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+    fetch('/cart/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({ product_id: productId, quantity: quantity })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        const qtyEl = document.getElementById('qty-' + productId);
+        if (qtyEl) qtyEl.textContent = quantity;
+        updateCartBadge(data.cart_count);
+        // Reload to recalculate totals server-side
+        location.reload();
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Verify OTP — InstaGrocery{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 py-4" style="max-width: 480px; margin: 0 auto;">
+  <div class="text-center mb-4">
+    <i class="bi bi-shield-lock-fill text-success" style="font-size: 2.5rem;"></i>
+    <h1 class="h4 fw-bold mt-2">Enter OTP</h1>
+    {% if phone %}
+    <p class="text-muted small">
+      We sent a 6-digit code to
+      <strong>{{ phone[:3] }}****{{ phone[-3:] }}</strong>
+    </p>
+    {% endif %}
+  </div>
+
+  <form method="POST" action="{{ url_for('auth.verify_otp') }}" novalidate id="otp-form">
+    {{ form.hidden_tag() }}
+    {{ form.phone() }}
+
+    <div class="mb-4">
+      {{ form.code.label(class="form-label fw-semibold") }}
+      {{ form.code(
+          class="form-control form-control-lg text-center otp-input" + (" is-invalid" if form.code.errors else ""),
+          id="otp-code",
+          autofocus=true
+      ) }}
+      {% for err in form.code.errors %}
+      <div class="invalid-feedback text-center">{{ err }}</div>
+      {% endfor %}
+    </div>
+
+    <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold" id="otp-submit-btn">
+      Verify OTP
+    </button>
+  </form>
+
+  <div class="text-center mt-4">
+    <p class="text-muted small mb-1">Didn't receive the code?</p>
+    <a href="{{ url_for('auth.login', tab='phone') }}" class="text-success fw-semibold text-decoration-none small">
+      <i class="bi bi-arrow-repeat me-1"></i>Resend OTP
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Auto-submit when 6th digit is entered
+  document.getElementById('otp-code').addEventListener('input', function() {
+    if (this.value.replace(/\D/g, '').length === 6) {
+      this.value = this.value.replace(/\D/g, '').slice(0, 6);
+      document.getElementById('otp-form').submit();
+    }
+  });
+</script>
+{% endblock %}

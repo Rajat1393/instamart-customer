@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Sign Up — InstaGrocery{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 py-4" style="max-width: 480px; margin: 0 auto;">
+  <div class="text-center mb-4">
+    <i class="bi bi-basket2-fill text-success" style="font-size: 2.5rem;"></i>
+    <h1 class="h4 fw-bold mt-2">Create Account</h1>
+    <p class="text-muted small">Join InstaGrocery for faster checkout</p>
+  </div>
+
+  <!-- Tabs -->
+  <ul class="nav nav-pills nav-fill mb-4" id="signupTab" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link {% if active_tab == 'email' %}active{% endif %}" id="email-tab" data-bs-toggle="pill" data-bs-target="#email-pane" type="button" role="tab">
+        <i class="bi bi-envelope me-1"></i>Email
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link {% if active_tab == 'phone' %}active{% endif %}" id="phone-tab" data-bs-toggle="pill" data-bs-target="#phone-pane" type="button" role="tab">
+        <i class="bi bi-phone me-1"></i>Phone
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+    <!-- Email Signup -->
+    <div class="tab-pane fade {% if active_tab == 'email' %}show active{% endif %}" id="email-pane" role="tabpanel">
+      <form method="POST" action="{{ url_for('auth.signup_email') }}" novalidate>
+        {{ email_form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ email_form.email.label(class="form-label fw-semibold") }}
+          {{ email_form.email(class="form-control form-control-lg" + (" is-invalid" if email_form.email.errors else "")) }}
+          {% for err in email_form.email.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ email_form.full_name.label(class="form-label fw-semibold") }}
+          {{ email_form.full_name(class="form-control form-control-lg" + (" is-invalid" if email_form.full_name.errors else "")) }}
+          {% for err in email_form.full_name.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ email_form.password.label(class="form-label fw-semibold") }}
+          {{ email_form.password(class="form-control form-control-lg" + (" is-invalid" if email_form.password.errors else "")) }}
+          {% for err in email_form.password.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-4">
+          {{ email_form.confirm_password.label(class="form-label fw-semibold") }}
+          {{ email_form.confirm_password(class="form-control form-control-lg" + (" is-invalid" if email_form.confirm_password.errors else "")) }}
+          {% for err in email_form.confirm_password.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold">
+          Create Account
+        </button>
+      </form>
+    </div>
+
+    <!-- Phone Signup -->
+    <div class="tab-pane fade {% if active_tab == 'phone' %}show active{% endif %}" id="phone-pane" role="tabpanel">
+      <form method="POST" action="{{ url_for('auth.signup_phone') }}" novalidate>
+        {{ phone_form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ phone_form.phone.label(class="form-label fw-semibold") }}
+          <small class="text-muted d-block mb-1">International format, e.g. +919876543210</small>
+          {{ phone_form.phone(class="form-control form-control-lg" + (" is-invalid" if phone_form.phone.errors else "")) }}
+          {% for err in phone_form.phone.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-4">
+          {{ phone_form.full_name.label(class="form-label fw-semibold") }}
+          {{ phone_form.full_name(class="form-control form-control-lg" + (" is-invalid" if phone_form.full_name.errors else "")) }}
+          {% for err in phone_form.full_name.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold">
+          <i class="bi bi-phone me-1"></i>Send OTP
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <p class="text-center mt-4 text-muted small">
+    Already have an account?
+    <a href="{{ url_for('auth.login') }}" class="text-success fw-semibold text-decoration-none">Sign in</a>
+  </p>
+</div>
+{% endblock %}

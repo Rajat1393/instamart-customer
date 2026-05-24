@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.order_number }} — InstaGrocery{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 py-3" style="max-width: 600px; margin: 0 auto;">
+  <div class="d-flex align-items-center mb-4">
+    <a href="{{ url_for('orders.order_list') }}" class="btn btn-link text-muted p-0 me-2" aria-label="Back">
+      <i class="bi bi-arrow-left fs-5"></i>
+    </a>
+    <div>
+      <h1 class="h5 fw-bold mb-0">{{ order.order_number }}</h1>
+      <p class="text-muted x-small mb-0">
+        Placed on {{ order.placed_at.strftime('%d %b %Y, %I:%M %p') if order.placed_at else '' }}
+      </p>
+    </div>
+  </div>
+
+  <!-- Status Timeline -->
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h2 class="h6 fw-bold mb-3">Order Status</h2>
+      {% set statuses = ['placed', 'confirmed', 'out_for_delivery', 'delivered'] %}
+      {% set status_labels = {
+        'placed': 'Order Placed',
+        'confirmed': 'Confirmed',
+        'out_for_delivery': 'Out for Delivery',
+        'delivered': 'Delivered',
+        'cancelled': 'Cancelled'
+      } %}
+      {% if order.status == 'cancelled' %}
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-danger-subtle text-danger fs-6">
+          <i class="bi bi-x-circle me-1"></i>Order Cancelled
+        </span>
+      </div>
+      {% else %}
+      <div class="d-flex justify-content-between align-items-center position-relative">
+        {% for s in statuses %}
+        {% set is_done = statuses.index(order.status) >= statuses.index(s) %}
+        <div class="text-center flex-fill">
+          <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-1
+                      {% if is_done %}bg-success text-white{% else %}bg-light text-muted border{% endif %}"
+               style="width:32px; height:32px;">
+            {% if is_done %}
+            <i class="bi bi-check small"></i>
+            {% else %}
+            <i class="bi bi-circle small"></i>
+            {% endif %}
+          </div>
+          <p class="x-small mb-0 {% if is_done %}fw-semibold text-success{% else %}text-muted{% endif %}">
+            {{ status_labels.get(s, s) }}
+          </p>
+        </div>
+        {% if not loop.last %}
+        <div class="flex-fill border-top mx-1 mb-4
+                    {% if statuses.index(order.status) > statuses.index(s) %}border-success border-2{% endif %}"
+             style="height:0; max-width:24px;"></div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Order Items -->
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h2 class="h6 fw-bold mb-3">Items</h2>
+      {% for item in items %}
+      <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+        <div>
+          <p class="mb-0 small fw-semibold">{{ item.name_snapshot }}</p>
+          <p class="mb-0 text-muted x-small">{{ item.unit_snapshot }} × {{ item.quantity }}</p>
+        </div>
+        <span class="fw-bold small">&#8377;{{ "%.2f"|format(item.line_total|float) }}</span>
+      </div>
+      {% endfor %}
+      <div class="d-flex justify-content-between mb-1 mt-2">
+        <span class="text-muted small">Subtotal</span>
+        <span class="small">&#8377;{{ "%.2f"|format(order.subtotal|float) }}</span>
+      </div>
+      <div class="d-flex justify-content-between mb-2">
+        <span class="text-muted small">Delivery Fee</span>
+        <span class="small">
+          {% if order.delivery_fee == 0 %}
+          <span class="text-success">FREE</span>
+          {% else %}
+          &#8377;{{ "%.2f"|format(order.delivery_fee|float) }}
+          {% endif %}
+        </span>
+      </div>
+      <hr class="my-1" />
+      <div class="d-flex justify-content-between fw-bold">
+        <span>Total</span>
+        <span>&#8377;{{ "%.2f"|format(order.total|float) }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delivery Address Snapshot -->
+  {% if ship_to %}
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h2 class="h6 fw-bold mb-2">
+        <i class="bi bi-geo-alt me-1 text-success"></i>Delivered To
+      </h2>
+      <p class="small text-muted mb-0">
+        <strong>{{ ship_to.get('label', '') }}</strong><br />
+        {{ ship_to.get('line1', '') }}{% if ship_to.get('line2') %}, {{ ship_to.get('line2') }}{% endif %}<br />
+        {{ ship_to.get('city', '') }}, {{ ship_to.get('state', '') }} - {{ ship_to.get('postal_code', '') }}<br />
+        {{ ship_to.get('country', '') }}
+      </p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Notes -->
+  {% if order.notes %}
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h2 class="h6 fw-bold mb-1">
+        <i class="bi bi-chat-left-text me-1 text-success"></i>Delivery Notes
+      </h2>
+      <p class="small text-muted mb-0">{{ order.notes }}</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Cancel Button -->
+  {% if order.status == 'placed' %}
+  <form method="POST" action="{{ url_for('orders.cancel_order', order_number=order.order_number) }}"
+        onsubmit="return confirm('Are you sure you want to cancel this order?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <button type="submit" class="btn btn-outline-danger w-100 mt-2">
+      <i class="bi bi-x-circle me-1"></i>Cancel Order
+    </button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

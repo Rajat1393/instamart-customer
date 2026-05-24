@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Checkout — InstaGrocery{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 py-3" style="max-width: 600px; margin: 0 auto;">
+  <div class="d-flex align-items-center mb-4">
+    <a href="{{ url_for('cart.cart_view') }}" class="btn btn-link text-muted p-0 me-2" aria-label="Back">
+      <i class="bi bi-arrow-left fs-5"></i>
+    </a>
+    <h1 class="h5 fw-bold mb-0">Checkout</h1>
+  </div>
+
+  <form method="POST" action="{{ url_for('orders.place_order') }}" novalidate>
+    {{ form.hidden_tag() }}
+
+    <!-- Delivery Address -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-bold mb-0">
+            <i class="bi bi-geo-alt me-1 text-success"></i>Delivery Address
+          </h2>
+          <a href="{{ url_for('profile.addresses') }}" class="text-success small text-decoration-none">
+            + Add New
+          </a>
+        </div>
+
+        {% if addresses %}
+        <div class="address-selector">
+          {% for addr in addresses %}
+          <div class="form-check mb-2 border rounded p-3 {% if loop.first and not form.address_id.data %}border-success{% endif %}"
+               id="addr-card-{{ addr.id }}">
+            <input class="form-check-input" type="radio" name="address_id"
+                   id="addr{{ addr.id }}" value="{{ addr.id }}"
+                   {% if form.address_id.data == addr.id or (loop.first and not form.address_id.data) %}checked{% endif %}
+                   onchange="highlightSelected({{ addr.id }})" />
+            <label class="form-check-label w-100 ps-2" for="addr{{ addr.id }}">
+              <span class="fw-semibold small">{{ addr.label }}</span>
+              {% if addr.is_default %}
+              <span class="badge bg-success-subtle text-success ms-1 small">Default</span>
+              {% endif %}
+              <br />
+              <span class="text-muted small">
+                {{ addr.line1 }}{% if addr.line2 %}, {{ addr.line2 }}{% endif %},
+                {{ addr.city }} - {{ addr.postal_code }}
+              </span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+        {% if form.address_id.errors %}
+        <div class="text-danger small mt-1">
+          {% for err in form.address_id.errors %}{{ err }}{% endfor %}
+        </div>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Payment Method -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 fw-bold mb-3">
+          <i class="bi bi-credit-card me-1 text-success"></i>Payment Method
+        </h2>
+        <div class="form-check border rounded p-3 border-success">
+          <input class="form-check-input" type="radio" name="payment_method" id="cod" value="cod" checked />
+          <label class="form-check-label ps-2" for="cod">
+            <span class="fw-semibold">Cash on Delivery</span>
+            <span class="badge bg-success-subtle text-success ms-1 small">Available</span>
+            <br />
+            <span class="text-muted small">Pay when your order arrives</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 fw-bold mb-3">
+          <i class="bi bi-receipt me-1 text-success"></i>Order Summary
+        </h2>
+        {% for item in items %}
+        <div class="d-flex justify-content-between mb-2">
+          <span class="small text-muted text-truncate me-2" style="max-width: 200px;">
+            {{ item.product.name }} × {{ item.quantity }}
+          </span>
+          <span class="small fw-semibold">&#8377;{{ "%.2f"|format((item.unit_price|float) * item.quantity) }}</span>
+        </div>
+        {% endfor %}
+        <hr class="my-2" />
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-muted small">Subtotal</span>
+          <span class="small">&#8377;{{ "%.2f"|format(subtotal|float) }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted small">Delivery Fee</span>
+          <span class="small">
+            {% if delivery_fee == 0 %}
+            <span class="text-success fw-semibold">FREE</span>
+            {% else %}
+            &#8377;{{ "%.2f"|format(delivery_fee) }}
+            {% endif %}
+          </span>
+        </div>
+        <hr class="my-2" />
+        <div class="d-flex justify-content-between fw-bold">
+          <span>Total</span>
+          <span class="text-success">&#8377;{{ "%.2f"|format(total) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delivery Notes -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h6 fw-bold mb-2">
+          <i class="bi bi-chat-left-text me-1 text-success"></i>Delivery Notes (optional)
+        </h2>
+        {{ form.notes(class="form-control small") }}
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold">
+      <i class="bi bi-bag-check me-2"></i>Place Order — &#8377;{{ "%.2f"|format(total) }}
+    </button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function highlightSelected(addrId) {
+  document.querySelectorAll('[id^="addr-card-"]').forEach(function(el) {
+    el.classList.remove('border-success');
+  });
+  var card = document.getElementById('addr-card-' + addrId);
+  if (card) card.classList.add('border-success');
+}
+</script>
+{% endblock %}
